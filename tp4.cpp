@@ -1,12 +1,21 @@
+#include <cstddef>
 #include <fstream>
 #include <iostream>
+#include <ostream>
+#include <queue>
 #include <random>
 #include <sstream>
 #include <string>
 #include <unordered_map>
+#include <utility>
 #include <vector>
 
 #include "graphClass.h"
+
+//cosas q necesito - mati
+#include <algorithm>// sort
+#include <stack>// DFS
+#include <unordered_set> // visitados
 
 using namespace std;
 
@@ -83,9 +92,34 @@ int indiceDe(const GrafoCiudades& g, const string& ciudad) {
 //                  EJERCICIO 1: COMPONENTES CONEXAS
 // ================================================================
 
+void bfsComponente(const GrafoCiudades& g,const string& inicio, unordered_set<string>& visitado ,vector<string>& componente) {
+    queue<string> q;
+    q.push(inicio);
+    while (!q.empty()) {
+        string x = q.front();
+        q.pop();
+        if (visitado.count(x) == 0) {
+            visitado.insert(x);
+            componente.push_back(x);
+            for (const string& y : g.get_neighbors(x)) {
+                if (visitado.count(y) == 0) q.push(y);
+            }
+        }
+    }
+}
 vector<vector<string>> componentesConexas(const GrafoCiudades& g) {
-    // TODO: implementar
-    return {};
+    unordered_set<string> visitado;
+    vector<vector<string>> componentes;
+
+    for (const string& v:g.get_vertices()) {
+        if (visitado.count(v) == 0) {
+            vector<string> componente;
+            bfsComponente(g,v,visitado,componente);
+            componentes.push_back(componente);
+        }
+        
+    }
+    return componentes;
 }
 
 // ================================================================
@@ -98,8 +132,27 @@ const int INFINITO = 1000000000;
 // las ciudades numeradas en el orden de g.get_vertices() (INFINITO si no hay
 // camino).
 vector<vector<int>> distanciasTodosConTodos(const GrafoCiudades& g) {
-    // TODO: implementar
-    return {};
+    vector<string> vertices = g.get_vertices();
+    vector<vector<int>> dist(vertices.size(), vector<int>(vertices.size(), INFINITO));
+    for (size_t i = 0; i < vertices.size(); i++) {
+        dist[i][i] = 0;
+        for (const string& vecino:g.get_neighbors(vertices[i])) {
+            int j = indiceDe(g, vecino);
+            dist[i][j] = g.get_edge_data(vertices[i], vecino).value();
+        }
+    }
+    for (size_t k=0;k<vertices.size();k++) {
+        for (size_t i = 0; i < vertices.size(); i++) {
+            if (dist[i][k]==INFINITO) continue;
+            for (size_t j=0; j<vertices.size();j++) {
+                if (dist[k][j]==INFINITO) continue;
+                if (dist[i][k] + dist[k][j] < dist[i][j]) {
+                    dist[i][j] = dist[i][k] + dist[k][j];
+                }
+            }
+        }
+    }
+    return dist;
 }
 
 // ================================================================
@@ -123,8 +176,17 @@ public:
 };
 
 Diametro diametro(const GrafoCiudades& g, const vector<vector<int>>& dist) {
-    // TODO: implementar
-    return {0, "", ""};
+    vector<string> vertices = g.get_vertices();
+    Diametro d={0, "", ""};
+    for (size_t i=0;i<vertices.size();i++) {
+        for (size_t j=i+1;j<vertices.size();j++) {
+            if (dist[i][j]==INFINITO) continue;
+            if (dist[i][j]> d.distancia) {
+                d ={dist[i][j],vertices[i], vertices[j]};
+            }
+        }
+    }
+    return d;
 }
 
 // ================================================================
@@ -148,9 +210,32 @@ Visitas randomWalksPorDistancia(const GrafoCiudades& g, int cantidad, int largo)
 //                   EJERCICIO 6: ANÁLISIS LIBRE
 // ================================================================
 
-void analisisLibre(const GrafoCiudades& g) {
-    // TODO: implementar
-    return;
+void analisisLibre(const GrafoCiudades& g, const vector<vector<int>>& dist) {
+    vector<string> vertices = g.get_vertices();
+    size_t n = vertices.size();
+    vector<pair<double, string>> closenes;
+    for (size_t i = 0; i < n; i++) {
+        long long suma = 0;
+        int cantidad = 0;
+        for (size_t j = 0; j < n; j++) {
+            if (j == i or dist[i][j] == INFINITO) continue;
+            suma += dist[i][j];
+            cantidad++;
+        }
+        double c = 0.0;
+        if (cantidad > 0) {
+            c = (double)cantidad / (double)suma;  
+            c *= (double)cantidad / (double)(n - 1);
+        }
+        closenes.push_back({c, vertices[i]});
+    }
+
+    sort(closenes.begin(), closenes.end(), greater<pair<double, string>>());
+
+    cout << "Top 10 por closeness centrality:\n";
+    for (size_t i = 0; i < 10 && i < closenes.size(); i++) {
+        cout << i + 1 << ". " << closenes[i].second<< " (" << closenes[i].first << ")\n";
+    }
 }
 
 // ================================================================
@@ -170,10 +255,40 @@ int main(int argc, char* argv[]) {
     vector<vector<string>> componentes = componentesConexas(g);
     cout << "Componentes conexas: " << componentes.size() << "\n";
     // TODO: tamaño de la más grande y ciudades que quedan fuera de ella
+    size_t iMax = 0;
+    for (size_t i = 0; i < componentes.size(); i++) {
+        if (componentes[i].size() > componentes[iMax].size()) iMax = i;
+    }
+    cout << "Tamaño de la componente más grande: " << componentes[iMax].size() << "\n";
+    cout << "Ciudades que quedaron fuera: \n";
+    for (size_t i = 0; i<componentes.size();i++){
+        if (i!=iMax){
+            for (string j:componentes[i]){
+                cout <<j<<"\n";
+            }
+        }
+    }
+
+
 
     cout << "\n=== Ejercicio 2 ===\n";
     vector<vector<int>> dist = distanciasTodosConTodos(g);
-    // TODO: distancias Buenos Aires - La Quiaca y Buenos Aires - Ushuaia
+    //distancias Buenos Aires - La Quiaca y Buenos Aires - Ushuaia
+    int ba=indiceDe(g,"Buenos Aires");
+    int lq=indiceDe(g,"La Quiaca");
+    int us=indiceDe(g,"Ushuaia");
+    if (dist[ba][lq] != INFINITO){
+        cout<<"Buenos Aires-La Quiaca: "<<dist[ba][lq]<<" km\n";
+    }
+    else{
+        cout << "Buenos Aires-La Quiaca: no hay camino\n";
+    }
+    if (dist[ba][us] == INFINITO){
+        cout << "Buenos Aires-Ushuaia: no hay camino\n";
+    }
+    else{
+        cout << "Buenos Aires-Ushuaia: " << dist[ba][us] << " km\n";
+    }
 
     cout << "\n=== Ejercicio 3 ===\n";
     cout << "Triángulos: " << contarTriangulos(g) << "\n";
@@ -189,7 +304,7 @@ int main(int argc, char* argv[]) {
     // TODO: las 10 ciudades más visitadas en cada caso, y las 10 de mayor grado
 
     cout << "\n=== Ejercicio 6 ===\n";
-    analisisLibre(g);
+    analisisLibre(g, dist);
 
     return 0;
 }

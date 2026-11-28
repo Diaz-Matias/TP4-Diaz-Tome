@@ -1,0 +1,116 @@
+TP4 - Análisis de un grafo
+Algoritmos y Estructuras de Datos - IIA - UdeSA
+Integrantes: Matías, Pedro
+
+n = cantidad de ciudades (279), m = cantidad de rutas (1307).
+
+
+EJERCICIO 1: COMPONENTES CONEXAS
+--------------------------------
+Salida:
+    Componentes conexas: 4
+    Tamaño de la componente más grande: 272
+    Ciudades que quedaron fuera:
+    Río Grande
+    Tolhuin
+    Ushuaia
+    Puerto Argentino
+    Puerto Darwin
+    Bahía Zorro
+    Martín García
+
+Algoritmo: un BFS desde cada ciudad no visitada, con una lista de
+visitados global. Cada BFS arma un componente que se pushea al final.
+La más grande y las ciudades que quedan fuera se calcula y muestran en el main.
+Costo: O(n + m), porque cada ciudad se marca una sola vez y cada lista de
+vecinos se recorre una sola vez en total
+
+¿Tiene sentido, mirando un mapa? si: el continente es su propio componente y lo que
+queda fuera son islas, por eso tan pocas ciudades quedaron fuera
+
+
+EJERCICIO 2: CAMINO MÍNIMO DE TODOS CON TODOS
+--------------------------------------------
+Salida:
+    Buenos Aires-La Quiaca: 1943 km
+    Buenos Aires-Ushuaia: no hay camino
+
+Algoritmo: Floyd-Warshall, que calcula la distancia minima de todos los pares posibles
+
+Orden: O(n³) (21.7 millones de pasos aprox) 
+
+¿Por qué no BFS? BFS minimiza la cantidad de rutas pero no los kilometros, un camino 
+con mas rutas puede ser mas corto en km
+
+Buenos Aires-Ushuaia no tiene camino porque Ushuaia esta en otro componente
+
+
+EJERCICIO 3: TRIÁNGULOS
+-----------------------
+[PEDRO: salida del programa]
+
+[PEDRO: algoritmo, cómo evitan contar cada triángulo más de una vez, orden]
+
+
+EJERCICIO 4: DIÁMETRO CON PESOS
+-------------------------------
+Salida:
+    Diámetro: 4131 km entre La Quiaca y Veintiocho de Noviembre
+
+Algoritmo: maximo de dist[i][j] sobre la matriz del ejercicio 2
+recorriendo solo j > i porque es simétrica. Costo: O(n²)
+
+Pares sin camino: los ignoramos porque si no seria infinito
+
+El resultado tiene sentido: son las dos puntas del continente, el
+extremo norte de Jujuy y el extremo sur de Santa Cruz. Ushuaia está más
+al sur, pero en otro componente
+
+
+EJERCICIO 5: RANDOM WALKS
+-------------------------
+[PEDRO: salida del programa (top 10 random walks, top 10 por grado,
+top 10 con probabilidad inversa a la distancia)]
+
+[PEDRO: parámetros usados (cantidad, largo, semilla), qué hacen con
+ciudades sin vecinos como Martín García, si cuentan la ciudad inicial]
+
+[PEDRO: comparación con el grado y por qué pasa; qué cambia al pesar por
+distancia]
+
+
+EJERCICIO 6: ANÁLISIS LIBRE - CLOSENESS CENTRALITY
+--------------------------------------------------
+Salida:
+    Top 10 por closeness centrality:
+    1. Venado Tuerto (0.0011112)
+    2. Laboulaye (0.00110617)
+    3. Marcos Juárez (0.00110473)
+    4. Cañada de Gómez (0.00110396)
+    5. Firmat (0.00110341)
+    6. Rufino (0.00110119)
+    7. Casilda (0.00110102)
+    8. Bell Ville (0.00110091)
+    9. Río Tercero (0.00109798)
+    10. Villa María (0.00109732)
+
+Que calculamos: para cada ciudad la inversa del promedio de sus
+distancias mínimas a las ciudades de su componente usando la matriz del
+ejercicio 2. Para eso agregamos dist como parámetro de analisisLibre.
+
+Los componentes chicos nos daban problemas porque terminaban con numeros enormes entonces
+encontramos y aplicamos la corrección de Wasserman-Faust para grafos no conexos, funciona
+asi: se multiplica la closeness actual por la fracción de ciudades a las que llegas
+desde esa, osea si llegas a 2 de 278, tu closeness se achica en esa proporcion.
+Costo: O(n²) para calcular, más O(n log n) para ordenar.
+
+Resultado: las mas centrales estan en el sur de Santa Fe y el este de
+Cordoba con una distancia promedio de unos 880 km al resto. Es el
+centro geografico de la componente continental, que va de La Quiaca a
+Santa Cruz. Los valores estan parejos dentro de todo: el top 10 varia poco (2% aprox)
+
+Comparación con el ejercicio 5:
+[PEDRO + MATÍAS: ¿coinciden con el top 10 de random walks? Lo esperable
+es que no: la closeness premia la cercanía geográfica a todo el país,
+mientras que los random walks premian el grado, o sea las zonas con
+muchas rutas cortas, como el conurbano o Tucumán.]
