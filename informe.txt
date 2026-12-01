@@ -47,9 +47,18 @@ Buenos Aires-Ushuaia no tiene camino porque Ushuaia esta en otro componente
 
 EJERCICIO 3: TRIÁNGULOS
 -----------------------
-[PEDRO: salida del programa]
+Salida:
+    Triángulos: 2281
 
-[PEDRO: algoritmo, cómo evitan contar cada triángulo más de una vez, orden]
+Algoritmo: para cada ciudad v agarramos sus vecinos y recorremos todos los pares (cada par una sola vez, 
+j arranca en i+1). Si los dos vecinos del par tambien estan conectados entre si (edge_exists) entonces forman un triangulo
+con v. El tema es que cada triangulo se encuentra 3 veces, una desde cada vertice
+(el {A,B,C} aparece desde A, desde B y desde C), asi que al final dividimos por 3 y listo.
+
+Costo: O(suma de d(v)^2), porque por cada ciudad miramos todos los pares de
+vecinos y edge_exists es O(1) en promedio porque usa un unordered_map.
+Se puede acotar por O(n·m) pero en la practica es mucho menos porque el grado
+maximo es 15.
 
 
 EJERCICIO 4: DIÁMETRO CON PESOS
@@ -69,14 +78,59 @@ al sur, pero en otro componente
 
 EJERCICIO 5: RANDOM WALKS
 -------------------------
-[PEDRO: salida del programa (top 10 random walks, top 10 por grado,
-top 10 con probabilidad inversa a la distancia)]
+Salida:
+    Top 10 random walks:
+    1. Alta Gracia: 5642
+    2. Aguilares: 5464
+    3. Cutral Có: 4997
+    4. Mina Clavero: 4917
+    5. Villa General Belgrano: 4904
+    6. General San Martín (Chaco): 4835
+    7. Concepción: 4709
+    8. Gobernador Gregores: 4679
+    9. Ingeniero Jacobacci: 4651
+    10. Luján: 4631
 
-[PEDRO: parámetros usados (cantidad, largo, semilla), qué hacen con
-ciudades sin vecinos como Martín García, si cuentan la ciudad inicial]
+    Top 10 random walks por distancia:
+    1. Viedma: 16740
+    2. Carmen de Patagones: 16585
+    3. Neuquén: 8752
+    4. Cipolletti: 8742
+    5. Concepción: 8085
+    6. Aguilares: 7830
+    7. Morón: 7741
+    8. Villa Carlos Paz: 7605
+    9. Cosquín: 7562
+    10. Alta Gracia: 7462
 
-[PEDRO: comparación con el grado y por qué pasa; qué cambia al pesar por
-distancia]
+    Top 10 por grado:
+    1. Aguilares: 15
+    2. Alta Gracia: 15
+    3. Concepción: 13
+    4. Cutral Có: 13
+    5. General San Martín (Chaco): 13
+    6. Libertador General San Martín: 13
+    7. Mina Clavero: 13
+    8. Palpalá: 13
+    9. Purmamarca: 13
+    10. San Pedro de Jujuy: 13
+
+Parametros: 10000 walks de largo 100, con mt19937 y semilla 42 fija asi
+siempre da lo mismo cuando lo corremos. La ciudad de inicio es al azar y la
+contamos como visitada, osea cada walk suma 101 visitas.
+Si un walk cae en una ciudad sin vecinos (Martín García, que es una isla) se
+corta ahi porque no tiene a donde ir. Cuando hay empate en los top 10 los ordenamos alfabeticamente.
+
+Comparacion con el grado: 7 de las 10 mas visitadas estan tambien en el top de grado. 
+Tiene sentido porque si una ciudad tiene muchos vecinos tiene muchas rutas que llegan a ella, 
+entonces es mas facil caer ahi. Si los walks fueran infinitos las visitas serian proporcionales al grado. 
+Las que no coinciden igual tienen grado alto, la diferencia es por el azar.
+
+Por distancia: a cada vecino le damos 1000000/km "boletos" y sorteamos uno, asi las rutas cortas salen 
+mas seguido (lo hicimos con enteros para no usar decimales). Aca cambia bastante: arriba quedan Viedma y Carmen de Patagones
+que estan a 2 km, y Neuquen y Cipolletti que estan a 7 km. Como esa ruta es mucho mas corta que todas las 
+otras el viajero se queda rebotando entre las dos. 
+Osea este criterio premia estar pegado a otra ciudad mas que ser central en el pais.
 
 
 EJERCICIO 6: ANÁLISIS LIBRE - CLOSENESS CENTRALITY
@@ -110,7 +164,8 @@ centro geografico de la componente continental, que va de La Quiaca a
 Santa Cruz. Los valores estan parejos dentro de todo: el top 10 varia poco (2% aprox)
 
 Comparación con el ejercicio 5:
-[PEDRO + MATÍAS: ¿coinciden con el top 10 de random walks? Lo esperable
-es que no: la closeness premia la cercanía geográfica a todo el país,
-mientras que los random walks premian el grado, o sea las zonas con
-muchas rutas cortas, como el conurbano o Tucumán.]
+no coinciden en ninguna ciudad. La closeness premia estar cerca (en km) de todo el pais, 
+por eso gana el centro del continente, sur de Santa Fe y este de Cordoba.
+El random walk normal en cambio premia el grado, por eso ganan Alta Gracia, Aguilares y otras con
+muchas rutas aunque esten lejos del centro. Y el de distancia premia los
+pares de ciudades re cerca como Viedma y Carmen de Patagones.
