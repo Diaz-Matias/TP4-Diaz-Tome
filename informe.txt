@@ -1,6 +1,6 @@
 TP4 - Análisis de un grafo
-Algoritmos y Estructuras de Datos - IIA - UdeSA
-Integrantes: Matías, Pedro
+Algoritmos y Estructuras de Datos - IA - UdeSA
+Integrantes: Matías Diaz, Pedro Tome
 
 n = cantidad de ciudades (279), m = cantidad de rutas (1307).
 
