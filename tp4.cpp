@@ -160,8 +160,18 @@ vector<vector<int>> distanciasTodosConTodos(const GrafoCiudades& g) {
 // ================================================================
 
 int contarTriangulos(const GrafoCiudades& g) {
-    // TODO: implementar
-    return 0;
+    int cantidad_triangulos = 0;
+    for (const string& v : g.get_vertices()){
+        vector<string> vecinos = g.get_neighbors(v);
+        for (size_t i = 0 ; i < vecinos.size() ; i++){
+            for (size_t j = i+1 ; j < vecinos.size() ; j++){
+                if (g.edge_exists(vecinos[i], vecinos[j])){
+                    cantidad_triangulos++;
+                }
+            }
+        }
+    }
+    return cantidad_triangulos / 3;
 }
 
 // ================================================================
@@ -197,14 +207,74 @@ Diametro diametro(const GrafoCiudades& g, const vector<vector<int>>& dist) {
 using Visitas = unordered_map<string, int>;
 
 Visitas randomWalks(const GrafoCiudades& g, int cantidad, int largo) {
-    // TODO: implementar
-    return {};
+    Visitas visitas;
+    vector<string> ciudades = g.get_vertices();
+    mt19937 gen(42);
+
+    for (int i = 0; i < cantidad; i++) {
+        string actual = ciudades[gen() % ciudades.size()];
+        visitas[actual]++;
+
+        for (int paso = 0; paso < largo; paso++) {
+            vector<string> vecinos = g.get_neighbors(actual);
+            if (vecinos.size() == 0) {
+                break;
+            }
+            actual = vecinos[gen() % vecinos.size()];
+            visitas[actual]++;
+        }
+    }
+    return visitas;
 }
 
 Visitas randomWalksPorDistancia(const GrafoCiudades& g, int cantidad, int largo) {
-    // TODO: implementar
-    return {};
+    Visitas visitas;
+    vector<string> ciudades = g.get_vertices();
+    mt19937 gen(42);
+
+    for (int i = 0; i < cantidad; i++) {
+        string actual = ciudades[gen() % ciudades.size()];
+        visitas[actual]++;
+
+        for (int paso = 0; paso < largo; paso++) {
+            vector<string> vecinos = g.get_neighbors(actual);
+            if (vecinos.size() == 0) {
+                break;
+            }
+            vector<int> boletos;
+            int total = 0;
+            for (const string& v : vecinos) {
+                int km = *g.get_edge_data(actual, v);
+                boletos.push_back(1000000 / km);
+                total += 1000000 / km;
+            }
+            int sorteo = static_cast<int>(gen() % total);
+            size_t toco = 0;
+            while (sorteo >= boletos[toco]) {
+                sorteo -= boletos[toco];
+                toco++;
+            }
+            actual = vecinos[toco];
+            visitas[actual]++;
+        }
+    }
+    return visitas;
 }
+
+void TOP_10_Ciudades(Visitas v){
+        for(int i = 0 ; i < 10 ; i++){
+            string mejor= "";
+            int MaxVisitas = -1;
+            for (const auto& par: v){
+                if (par.second > MaxVisitas || (par.second == MaxVisitas && par.first < mejor)){
+                    mejor = par.first;
+                    MaxVisitas = par.second;
+                }
+            }
+            cout << i + 1 << ". " << mejor << ": " << MaxVisitas << "\n";
+            v.erase(mejor);
+        }
+    }
 
 // ================================================================
 //                   EJERCICIO 6: ANÁLISIS LIBRE
@@ -302,6 +372,16 @@ int main(int argc, char* argv[]) {
     Visitas visitas = randomWalks(g, 10000, 100);
     Visitas visitasPorDistancia = randomWalksPorDistancia(g, 10000, 100);
     // TODO: las 10 ciudades más visitadas en cada caso, y las 10 de mayor grado
+    Visitas grado;
+    for (const string& c : g.get_vertices()) {
+        grado[c] = static_cast<int>(g.get_neighbors(c).size());
+    }
+    cout << "Top 10 random walks:\n";
+    TOP_10_Ciudades(visitas);
+    cout << "\nTop 10 random walks por distancia:\n";
+    TOP_10_Ciudades(visitasPorDistancia);
+    cout << "\nTop 10 por grado:\n";
+    TOP_10_Ciudades(grado);
 
     cout << "\n=== Ejercicio 6 ===\n";
     analisisLibre(g, dist);
